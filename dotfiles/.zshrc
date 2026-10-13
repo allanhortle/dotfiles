@@ -301,6 +301,10 @@ wo() {
   }
 
 function review() {
+  if [[ $1 == -r ]]; then
+    workmux add --agent review-resume --pr $2
+    return
+  fi
   workmux add --agent review -p "/code-review ${@:2}" --pr $1
 }
 

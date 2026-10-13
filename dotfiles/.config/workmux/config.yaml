@@ -29,8 +29,13 @@ agents:
   review:
     type: claude
     command: claude
+    # args:
+    # - --model=claude-opus-4-8
+  review-resume:
+    type: claude
+    command: claude
     args:
-      - --model=claude-opus-4-8
+      - -r
 auto_name:
   model: haiku
   system_prompt: |

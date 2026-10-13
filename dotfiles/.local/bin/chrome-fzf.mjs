@@ -349,7 +349,7 @@ function command({ once }) {
 		              if [[ {3} ]]; then
 		                osascript "${TAB_SCRIPT}" activate {3}
 		              else
-		                open {+2}
+		                osascript "${TAB_SCRIPT}" open {+2}
 		              fi)+${once ? "abort" : "deselect-all"}' \\
 		    --bind 'ctrl-y:execute-silent(echo -n {+2} | pbcopy)+bell+deselect-all' \\
 		    --bind 'ctrl-w:transform:

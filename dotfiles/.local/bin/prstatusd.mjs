@@ -44,6 +44,14 @@ const BACKSTOP_IDLE_SECS = 300;
 const BACKSTOP_BUSY_SECS = 30;
 const RATE_LIMIT_FLOOR = 200;
 
+// The remaining count only refreshes on a fetch, and the floor is what stops
+// the fetch, so the hold has to expire on the clock or it never lifts. A
+// record without resetAt predates it and is not trusted to hold.
+const rateLimitHeld = (rateLimit) =>
+  rateLimit != null &&
+  rateLimit.remaining < RATE_LIMIT_FLOOR &&
+  Date.now() < Date.parse(rateLimit.resetAt);
+
 // Nothing a cycle waits on is allowed to wait forever. Node's fetch has no
 // timeout of its own, and a socket that dies while the laptop is asleep can
 // leave its promise pending for good — which wedges the loop in a way nothing
@@ -99,6 +107,14 @@ const GREEN_STATES = new Set(["SUCCESS", "SKIPPED", "NEUTRAL", "CANCELLED"]);
 // same context is also, legitimately, PENDING while the build runs. An
 // unrecognised description therefore falls through to building, which is the
 // safe way round: a check we cannot read stays yellow instead of crying wolf.
+// Graphite's mergeability check sits IN_PROGRESS until every downstack pull
+// request has merged, which can be weeks on a parked stack. It says nothing a
+// stack's bottom letter does not, and counting it as building pins the busy
+// backstop on for as long as the stack waits.
+const isStackGate = (context) =>
+  context.checkSuite?.app?.slug === "graphite-app" &&
+  context.name === "Graphite / mergeability_check";
+
 const AWAITING_DESCRIPTIONS = [
   /^awaiting \d+ approval/i,
   /must be accepted as baseline/i,
@@ -140,7 +156,7 @@ const CLOSED_WINDOW_DAYS = 7;
 // so the tally cannot silently cap at the page size.
 const PR_QUERY = `
   query($qOpen: String!, $qClosed: String!, $qReview: String!) {
-    rateLimit { cost remaining }
+    rateLimit { cost remaining resetAt }
     open: search(query: $qOpen, type: ISSUE, first: 40) { nodes { ...prFull } }
     closed: search(query: $qClosed, type: ISSUE, first: 30) { nodes { ...prLight } }
     review: search(query: $qReview, type: ISSUE, first: 40) {
@@ -342,6 +358,7 @@ function attemptOrder(context) {
 function latestAttempts(contexts) {
   const newest = new Map();
   for (const context of contexts) {
+    if (isStackGate(context)) continue;
     const key = attemptKey(context);
     const held = newest.get(key);
     if (!held || attemptOrder(context) >= attemptOrder(held))
@@ -697,9 +714,9 @@ async function cycle(state, { force = false } = {}) {
   if (!refetch) refetch = await heartbeatMoved(state);
 
   if (refetch) {
-    if (state.rateLimit && state.rateLimit.remaining < RATE_LIMIT_FLOOR) {
+    if (rateLimitHeld(state.rateLimit)) {
       throw new Error(
-        `rate limit floor reached (${state.rateLimit.remaining} left)`,
+        `rate limit floor reached (${state.rateLimit.remaining} left, resets ${state.rateLimit.resetAt})`,
       );
     }
     const data = await fetchPrs(state.author ?? (state.author = await login()));
@@ -873,6 +890,10 @@ async function stop() {
 }
 
 async function run() {
+  // Inherited from whichever pane started it, often a worktree that is later
+  // removed. Every child spawn then fails on the missing cwd, clientAttached()
+  // reads that as detached, and the loop idles forever while still beating.
+  process.chdir(HOME);
   fs.ensureDirSync(STATE_DIR);
   fs.writeFileSync(PID_FILE, String(process.pid));
 

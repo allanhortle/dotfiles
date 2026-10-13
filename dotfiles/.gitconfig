@@ -3,9 +3,11 @@
     attributesfile = ~/.gitattributes
 [commit]
     verbose = true
+	gpgsign = true
 [user]
 	name = Allan Hortle
 	email = allanhortle@gmail.com
+	signingkey = /Users/allanhortle/.ssh/tactiq-commit-signing.pub
 [push]
     default = current
     autoSetupRemote = true
@@ -48,6 +50,7 @@
 
 [gpg]
 	program = /opt/homebrew/bin/gpg
+	format = ssh
 [filter "lfs"]
 	clean = git-lfs clean -- %f
 	smudge = git-lfs smudge -- %f

@@ -1,8 +1,17 @@
 -- Focuses or closes one tab: `osascript chrome-fzf-tab.scpt activate 12345`.
 -- A tab id says nothing about where the tab sits, so both walk the windows
 -- looking for it, reading the ids of a whole window at a time.
+--
+-- `osascript chrome-fzf-tab.scpt open URL…` loads the first URL in the front
+-- window's current tab and any others in new tabs beside it.
 on run argv
 	set theAction to item 1 of argv
+
+	if theAction is "open" then
+		openUrls(rest of argv)
+		return
+	end if
+
 	set theId to item 2 of argv
 
 	tell application "Google Chrome"
@@ -25,3 +34,19 @@ on run argv
 		end repeat
 	end tell
 end run
+
+on openUrls(theUrls)
+	tell application "Google Chrome"
+		if (count of windows) is 0 then make new window
+
+		set theWindow to window 1
+		set URL of active tab of theWindow to item 1 of theUrls
+
+		repeat with theUrl in rest of theUrls
+			tell theWindow to make new tab with properties {URL:theUrl}
+		end repeat
+
+		set index of theWindow to 1
+		activate
+	end tell
+end openUrls
