@@ -308,6 +308,10 @@ function review() {
   workmux add --agent review -p "/code-review ${@:2}" --pr $1
 }
 
+function project_review() {
+  workmux add --agent review -p "/project-review $*" review-$1
+}
+
 function branch_delete() {
   gb -vv | grep -Ev "master|\*" | fzf -m | awk '{print $1}' | xargs -I {} git branch -D '{}'
 }

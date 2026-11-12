@@ -208,6 +208,31 @@ let g:fzf_action = {
 
 command! -bang -nargs=? -complete=dir Files call fzf#vim#files(<q-args>, {'options': ['-i']}, <bang>0)
 
+" Context ids for agents: pull requests, Linear issues and projects. The
+" finder is ctx.fzf's own, so ctrl-s search works the same here as in a shell.
+" The fzf window is asynchronous and leaves insert mode, so where the ids go is
+" remembered before it opens: after the cursor from normal mode, at it from
+" insert mode, which then resumes.
+func! s:ctx_insert(insert, pos, lines) abort
+  let [l:row, l:col] = a:pos
+  let l:text = join(a:lines, ' ')
+  call nvim_buf_set_text(0, l:row - 1, l:col, l:row - 1, l:col, [l:text])
+  call cursor(l:row, l:col + len(l:text) + (a:insert ? 1 : 0))
+  if a:insert | call feedkeys(l:col + len(l:text) >= len(getline(l:row)) ? 'a' : 'i', 'n') | endif
+endfunc
+func! s:ctx(insert) abort
+  let l:line = getline('.')
+  let l:col = a:insert ? col('.') - 1 : min([col('.'), len(l:line)])
+  call fzf#run(fzf#wrap({
+  \ 'source': 'ctx.fzf --list',
+  \ 'options': system('ctx.fzf --options'),
+  \ 'sink*': function('s:ctx_insert', [a:insert, [line('.'), l:col]]),
+  \}))
+endfunc
+command! Ctx call s:ctx(0)
+nnoremap <Leader>i :Ctx<CR>
+inoremap <C-x>c <Cmd>call <SID>ctx(1)<CR>
+
 
 " Startify
 let g:startify_change_to_dir = 0

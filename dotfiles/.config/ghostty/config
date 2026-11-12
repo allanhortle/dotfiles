@@ -5,7 +5,6 @@ config-file = themes/ayu
 window-padding-x = 8
 window-padding-y = 4
 window-padding-balance = true
-fullscreen = true
 macos-non-native-fullscreen = true
 confirm-close-surface = false
 macos-window-shadow = false
