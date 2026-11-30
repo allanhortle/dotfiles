@@ -26,9 +26,8 @@ const CACHE_DIR = path.join(
 );
 const CACHE_FILE = path.join(CACHE_DIR, "remote.tsv");
 
-// prstatusd already polls GitHub for my own pull requests and the ones waiting
-// on my review, so those are read from its state rather than fetched twice.
-const PRSTATUS_FILE = path.join(os.homedir(), ".cache", "prstatus", "state.json");
+// puffin already polls GitHub for my own pull requests and the ones waiting on
+// my review, so those are asked of it rather than fetched twice.
 
 // A cache older than this is still shown, so the list opens straight away, but
 // it is refetched behind the finder for next time.
@@ -68,17 +67,18 @@ const prId = (pr) => `${pr.repo}#${pr.number}`;
 // Where the records come from
 //
 
-function prstatusRecords() {
+function puffinRecords() {
   let state;
   try {
-    state = JSON.parse(fs.readFileSync(PRSTATUS_FILE, "utf8"));
+    const out = spawnSync("puffin", ["prs", "--json"], { encoding: "utf8" });
+    state = JSON.parse(out.stdout);
   } catch {
     return [];
   }
   const reviews = (state.reviews?.prs ?? []).map((pr) =>
     record("review", prId(pr), pr.title, `@${pr.author}`),
   );
-  const mine = Object.values(state.prs ?? {}).map((pr) =>
+  const mine = (state.prs ?? []).map((pr) =>
     record("pr", prId(pr), pr.title, pr.state.toLowerCase()),
   );
   return [...reviews, ...mine];
@@ -145,7 +145,7 @@ async function projects() {
   return projects.nodes.map(projectRecord);
 }
 
-// Everyone's open pull requests, which prstatusd has no reason to know about.
+// Everyone's open pull requests, which puffin has no reason to know about.
 function orgPrs() {
   const out = execFileSync(
     "gh",
@@ -264,11 +264,11 @@ async function list() {
       stdio: "ignore",
     }).unref();
 
-  // The same pull request can arrive from prstatusd and from the org search;
+  // The same pull request can arrive from puffin and from the org search;
   // the first copy wins, which keeps the review badge.
   const seen = new Set();
   const remote = fs.readFileSync(CACHE_FILE, "utf8").split("\n").filter(Boolean);
-  for (const line of [...prstatusRecords(), ...remote]) {
+  for (const line of [...puffinRecords(), ...remote]) {
     const id = line.split("\t")[1];
     if (seen.has(id)) continue;
     seen.add(id);

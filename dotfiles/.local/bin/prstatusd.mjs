@@ -28,6 +28,10 @@ const NUMBER_OPTION = "@prnum";
 // letter's colour is data and so has to be written here, whereas this is always
 // the same colour, which makes it presentation and the config's business.
 const REVIEW_OPTION = "@prreview";
+// Read, never written: `owner/repo#branch`, set on a window to say which pull
+// request it shows.
+//   tmux set -w @prpin 'owner/repo#branch'    tmux set -uw @prpin
+const PIN_OPTION = "@prpin";
 // The name .tmux.conf gives the count's click range, and so what arrives as the
 // argument to `open` when it is clicked. A letter's range carries a pull request
 // number, so a word cannot collide with one.
@@ -627,6 +631,28 @@ async function resolveWindows() {
       break;
     }
   }
+
+  // A session that starts in one repo can open its pull request in another,
+  // and no pane ever moves there, so the directory has nothing to say about it.
+  // The pin is set by hand on the window and outranks the directory.
+  const pins = await tmux([
+    "list-windows",
+    "-a",
+    "-F",
+    `#{window_id} #{${PIN_OPTION}}`,
+  ]);
+  if (pins.exitCode !== 0) return windows;
+  for (const line of pins.stdout.trim().split("\n").filter(Boolean)) {
+    const [windowId, pin] = line.split(" ");
+    const match = pin?.match(/^([^#/]+\/[^#/]+)#(.+)$/);
+    if (!match) continue;
+    windows.set(windowId, {
+      path: windows.get(windowId)?.path ?? null,
+      branch: match[2],
+      repo: match[1],
+      pinned: true,
+    });
+  }
   return windows;
 }
 
@@ -893,7 +919,10 @@ async function run() {
   // Inherited from whichever pane started it, often a worktree that is later
   // removed. Every child spawn then fails on the missing cwd, clientAttached()
   // reads that as detached, and the loop idles forever while still beating.
+  // zx copies the cwd at import and spawns from its copy, so moving the process
+  // alone leaves every `$` in the removed directory.
   process.chdir(HOME);
+  $.cwd = HOME;
   fs.ensureDirSync(STATE_DIR);
   fs.writeFileSync(PID_FILE, String(process.pid));
 
@@ -1126,6 +1155,7 @@ async function status() {
       continue;
     }
     const parts = [`#${window.pr} ${state.prs[window.pr]?.status ?? "?"}`];
+    if (window.pinned) parts.push("pinned");
     if (window.stack?.length > 1) parts.push(`stack of ${window.stack.length}`);
     if (window.bottom !== window.pr) {
       parts.push(

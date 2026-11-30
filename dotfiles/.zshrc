@@ -242,7 +242,7 @@ function layout() {
     repeat make {tmux split-window}; 
     # do the layout
     tmux select-layout main-vertical
-    tmux resize-pane -t 1 -x 145
+    tmux resize-pane -t 1 -x 119
     tmux select-pane -t 1
 }
 
@@ -275,22 +275,8 @@ function git_fixup() {
 }
 
 
-# Git Spice
-alias gs='git-spice'
-alias gsl='git-spice ls'
-alias gsu='git-spice up'
-alias gsd='git-spice down'
-
-
-# Workmux
-alias wm='workmux'
-alias wma='workmux add'
-alias wmd='workmux dashboard'
-alias wmr='workmux remove'
-alias wmo='workmux open'
-alias wmc='workmux close'
-alias wml='workmux list'
-alias {wmt,wmn}='workmux add -A -e'
+# Puffin
+alias {pn,new}='puffin new -e'
 
 wo() {
     local h

@@ -1,0 +1,59 @@
+# Directories scanned for the main clone of each repository.
+roots: [~/tactiq]
+
+# The command an agent window runs.
+agent: claude
+
+# The repository a new task is for when `puffin new` is run outside any.
+default_repo: Tactiq-HQ/main
+
+# What each repository needs, keyed by owner/name. One with `worktree: true` is
+# worked on in branches, each task getting a worktree. Any other is worked on
+# in place: a task there is a session in the clone itself.
+repos:
+  Tactiq-HQ/website:
+    worktree: true
+    panes:
+      review:
+        - command: puffin read
+          focus: true
+        - split: horizontal
+          command: <agent>
+
+  # The repository's own post-checkout hook does the installing, in the
+  # background, and logs to the file the second pane follows.
+  Tactiq-HQ/main:
+    worktree: true
+    copy:
+      - packages/*/.env
+      - packages/*/.env.debug
+      - packages/*/.env.local
+      - packages/i18n/dist/
+      - packages/main/firebase.json
+      - firebase-config.json
+    pre_remove:
+      - yarn stack down || true
+    panes:
+      work:
+        - command: clear
+        - split: horizontal
+          command: tail -f /tmp/setup-worktree-*.log
+        - split: vertical
+          command: <agent>
+          focus: true
+      # A review opens on the pull request's description.
+      review:
+        - command: puffin read
+          focus: true
+        - split: horizontal
+          command: <agent>
+
+# What `puffin read` and `puffin comments` leave out.
+read:
+  # Regular expressions for what to cut out of a description or a comment.
+  hide:
+    # Cursor's summary block in a description.
+    - '(?s)<!--\s*CURSOR_SUMMARY\s*-->.*?<!--\s*/CURSOR_SUMMARY\s*-->'
+    # The buttons and signature under a Cursor Bugbot comment.
+    - '(?s)<div><a href="https://cursor\.com/.*?</div>'
+    - '(?s)<sup>Reviewed by \[Cursor Bugbot\].*?</sup>'
