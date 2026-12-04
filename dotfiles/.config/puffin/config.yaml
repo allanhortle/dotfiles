@@ -1,27 +1,37 @@
-# Directories scanned for the main clone of each repository.
 roots: [~/tactiq]
-
-# The command an agent window runs.
 agent: claude
-
-# The repository a new task is for when `puffin new` is run outside any.
 default_repo: Tactiq-HQ/main
 
-# What each repository needs, keyed by owner/name. One with `worktree: true` is
-# worked on in branches, each task getting a worktree. Any other is worked on
-# in place: a task there is a session in the clone itself.
+# What the agent in a review task is started on. Prose and not a bare slash
+# command, so the same words work in a repository with its own code-review
+# skill, in one without, and for an agent that has no skills at all.
+review_prompt: |
+  Review the pull request for the branch checked out here. If a code-review
+  skill is available, use it and follow it exactly.
+
+  As well as your written review, record every finding that is about a
+  particular line, so that it shows on that line when I read the diff:
+
+      puffin note --file PATH --line N "the finding, in one sentence" --why "the reasoning, and the rule or existing code it conflicts with"
+
+  Run it in this worktree. N is the line in the file as it is checked out
+  here. Record a finding once you would stand behind it in the final review,
+  not while you are still deciding. A finding that is about no particular
+  line stays in the written review only.
+
+  Before the first note, run `puffin notes --clear`, so that notes from an
+  earlier pass over this pull request do not pile up under the new ones.
+panes:
+  review:
+    - command: puffin read
+      focus: true
+    - split: horizontal
+      command: <agent>
+
 repos:
   Tactiq-HQ/website:
     worktree: true
-    panes:
-      review:
-        - command: puffin read
-          focus: true
-        - split: horizontal
-          command: <agent>
 
-  # The repository's own post-checkout hook does the installing, in the
-  # background, and logs to the file the second pane follows.
   Tactiq-HQ/main:
     worktree: true
     copy:
@@ -41,16 +51,8 @@ repos:
         - split: vertical
           command: <agent>
           focus: true
-      # A review opens on the pull request's description.
-      review:
-        - command: puffin read
-          focus: true
-        - split: horizontal
-          command: <agent>
 
-# What `puffin read` and `puffin comments` leave out.
 read:
-  # Regular expressions for what to cut out of a description or a comment.
   hide:
     # Cursor's summary block in a description.
     - '(?s)<!--\s*CURSOR_SUMMARY\s*-->.*?<!--\s*/CURSOR_SUMMARY\s*-->'
