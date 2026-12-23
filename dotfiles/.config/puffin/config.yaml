@@ -59,3 +59,6 @@ read:
     # The buttons and signature under a Cursor Bugbot comment.
     - '(?s)<div><a href="https://cursor\.com/.*?</div>'
     - '(?s)<sup>Reviewed by \[Cursor Bugbot\].*?</sup>'
+
+# Status icons in the list and the tmux bar, from the Puffin Icons font.
+icon_font: true

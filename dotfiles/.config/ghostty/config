@@ -17,6 +17,8 @@ font-thicken-strength = 200
 adjust-cell-width = 0
 adjust-cell-height = 1
 adjust-font-baseline = 1
+# puffin's status icons, one character each.
+font-codepoint-map = U+F5000-U+F50FF=Puffin Icons
 
 # Selection
 copy-on-select = clipboard
